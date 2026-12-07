@@ -9,54 +9,49 @@ You can also include images in this folder and reference them in the markdown. E
 
 ## How it works
 
-**Pocket EE Bench Multi-Tool** is a compact 4-in-1 digital bench instrument designed for everyday electronic engineering lab work on a breadboard or the Tiny Tapeout demo board.
+**Pocket EE Bench Multi-Tool** is a standalone and UART-programmable 4-in-1 digital electronics lab utility in a 1×1 GF180 tile.
 
-All bidirectional pin directions are fixed (`uio[0]` is always an input with a 2-flip-flop synchronizer; `uio[7:1]` are always outputs) to prevent accidental bus contention when probing external circuits.
+Pin directions are fixed (`uio_oe = 8'b1111_1100`): `uio[0]` (`PROBE_IN`) and `uio[1]` (`UART_RX`) are always 2-FF synchronized inputs, `uio[2]` (`UART_TX`) is always the 115200 baud 8N1 serial output (at 10 MHz clock), and `uio[7:3]` are always outputs.
 
-Use `ui_in[1:0]` to select one of four modes:
+### Modes (`ui_in[1:0]`, or UART `'M0'`–`'M3'`, `'M4'` = DIP)
 
-### Mode `00`: Programmable PWM & Clock Generator
-Generates an 8-step PWM waveform, its complement (for differential / H-bridge testing), and a 50% duty base clock.
-- `ui_in[4:2]` (`rate`): Frequency prescaler (at 10 MHz clock, PWM frequency ranges from **1.25 MHz** down to **1.19 Hz**).
-- `ui_in[7:5]` (`param`): Duty cycle from **1/8 (12.5%)** (`000`) to **8/8 (100%)** (`111`). Setting `011` gives an exact **50% square wave**.
-- **7-segment display (`uo_out[6:0]`)**: Shows `1`–`8` corresponding to the selected duty cycle (`n/8`), with `DP` (`uo_out[7]`) mirroring `pwm_out`.
-- **Outputs (`uio_out[7:1]`)**: `uio[1]` = PWM, `uio[2]` = inverted PWM, `uio[3]` = 50% clock, `uio[7:4]` = divider taps.
+- **Mode `00` — Programmable 8-bit PWM / Clock Generator + 1-bit ΔΣ Triangle DAC:**
+  - `ui_in[4:2]` selects prescaler speed (39.1 kHz down to 2.38 Hz at 10 MHz).
+  - `ui_in[7:5]` selects duty cycle (`1/8`–`8/8`, with `011` = exact 50% square wave), or send UART `'D'` + `<byte>` for full 256-step resolution (`0x00`–`0xFF`), and `'R'` to return to DIP switches.
+  - Outputs: `uio[3]` = PWM, `uio[4]` = inverted PWM, `uio[5]` = 50% clock, `uio[6]` = 1-bit Delta-Sigma analog triangle wave (add a 1 kΩ + 100 nF RC filter for a smooth analog triangle wave).
 
-### Mode `01`: Glitch-Catching Logic Probe
-Monitors an external digital signal on `uio_in[0]` and latches brief pulses that are too fast to see on an LED.
-- `ui_in[5]`: Clear latched indicators (`HIGH`, `LOW`, `PULSE`).
-- `ui_in[6]`: Edge mode (`0` = latch both rising & falling edges, `1` = latch rising edges only).
-- `ui_in[7]`: Hold (freezes latched state).
-- **7-segment display**: Shows **`P`** when a pulse/glitch has been latched, otherwise **`H`** (steady high) or **`L`** (steady low). `DP` shows the live synchronized level of `uio_in[0]`.
-- **Outputs**: `uio[1]` = `latched_pulse`, `uio[2]` = `latched_high`, `uio[3]` = `latched_low`, `uio[4]` = pulse event, `uio[5]` = live `probe_sync`, `uio[6]` = rising edge, `uio[7]` = falling edge.
+- **Mode `01` — UART Glitch-Catching Logic Probe + Hardware Debouncer:**
+  - Monitors `uio_in[0]` and automatically transmits an ASCII report over `UART_TX` (`P:H\r\n` / `P:L\r\n` when a glitch is latched, or `S:H\r\n` / `S:L\r\n` on manual trigger `ui_in[7]` or UART `'?'`).
+  - `uio[3]` outputs a hardware-debounced version of `PROBE_IN` (16-cycle stability filter).
+  - `ui_in[5]` clears latches; `ui_in[6]` selects rising-edge-only mode. 7-segment shows `1` with `DP` mirroring live `PROBE_IN`.
 
-### Mode `10`: Frequency / Rising-Edge Counter
-Counts rising edges on `uio_in[0]` over a selectable gate window and latches an 8-bit count (`0x00`–`0xFF`) with overflow detection.
-- `ui_in[4:2]` (`rate`): Gate window from **64 cycles** (`000`) up to **8,388,608 cycles** (`111`, ~0.84 s at 10 MHz).
-- `ui_in[5]`: Display nibble select (`0` = low nibble `count[3:0]`, `1` = high nibble `count[7:4]`).
-- `ui_in[6]`: Clear counter and overflow flag.
-- `ui_in[7]`: Hold latched reading so you can inspect both hex nibbles.
-- **7-segment display**: Displays the selected hex nibble (`0`–`F`), with `DP` indicating overflow (`count > 255`).
+- **Mode `10` — 16-bit Frequency / Rising-Edge Counter:**
+  - Counts rising edges on `uio_in[0]` over 8 gate windows (`64` cycles up to `8,388,608` cycles / ~0.84 s at 10 MHz).
+  - Automatically streams the 4-digit ASCII hex count (`0000\r\n`–`FFFF\r\n`) over `UART_TX` on every gate window, and displays any of the 4 hex nibbles on the 7-segment display (`ui_in[6:5]` = nibble select, `ui_in[7]` = hold, `DP` = overflow).
 
-### Mode `11`: Digital Test Pattern Generator
-Generates clean 7-bit digital test patterns on `uio_out[7:1]` for testing oscilloscopes, logic analyzers, and breadboard buses.
-- `ui_in[4:2]` (`rate`): Pattern step rate.
-- `ui_in[6:5]` (`pat_sel`):
-  - `00`: 7-bit binary up-counter
-  - `01`: 7-bit walking-1 ring counter
-  - `10`: Alternating checkerboard (`1010101` / `0101010`)
-  - `11`: 8-bit maximal-length LFSR pseudo-random bit sequence (PRBS)
-- `ui_in[7]`: Pause stepping.
-- **7-segment display**: Shows the lower 4 bits of the current pattern in hex (`0`–`F`), with `DP` toggling as a step heartbeat.
+- **Mode `11` — Digital Sound Synthesizer & Pattern Generator:**
+  - Generates audible 1-bit digital sound on `uio[3]` (connect a piezo buzzer or Audio PMOD):
+    - `ui_in[6:5] = 00`: C-major chiptune square-wave scale (C5–C6 at 10 MHz)
+    - `ui_in[6:5] = 01`: 1-bit Delta-Sigma triangle synth voice
+    - `ui_in[6:5] = 10`: 8-bit maximal-length LFSR retro noise
+    - `ui_in[6:5] = 11`: Frequency sweep siren
+  - `ui_in[4:2]` sets tempo/sweep speed; `ui_in[7]` mutes audio.
+
+### UART Serial Commands (`uio[1]` RX / `uio[2]` TX, 115200 8N1 @ 10 MHz)
+- `'?'` — Send instant ASCII status/reading over `UART_TX`
+- `'C'` — Clear logic probe latches & frequency counter overflow
+- `'D'` + `<byte>` — Set exact 8-bit PWM duty cycle (`0x00`–`0xFF`)
+- `'R'` — Release UART duty override (return to DIP switches)
+- `'M'` + `'0'`..`'3'` — Override mode via UART (`'M4'` returns to DIP switches)
 
 ## How to test
 
-1. **PWM / Clock Gen**: Set `ui_in[1:0] = 00`, `ui_in[4:2] = 111` (slowest rate), `ui_in[7:5] = 011` (50% duty). The 7-segment display shows `4` and `DP` + `uio[1]` blink at ~1.2 Hz (at 10 MHz clock). Connect an oscilloscope or RC low-pass filter to `uio[1]` at faster rates (`rate = 010` or `011`) to verify duty-cycle control.
-2. **Logic Probe**: Set `ui_in[1:0] = 01`. Toggle `uio_in[0]` with a jumper wire or external signal; the 7-segment display switches from `L`/`H` to `P` when a transition occurs. Pulse `ui_in[5]` high to clear the latch.
-3. **Frequency Counter**: Set `ui_in[1:0] = 10` and feed a digital clock into `uio_in[0]`. Adjust `ui_in[4:2]` until `DP` (overflow) turns off, then read the low and high hex nibbles using `ui_in[5]`.
-4. **Pattern Generator**: Set `ui_in[1:0] = 11` and cycle `ui_in[6:5]` through `00`–`11` while observing `uio_out[7:1]` on a logic analyzer or LED bar.
+1. **PWM & Triangle DAC (`00`):** Set `ui_in = 0b011_000_00` (50% duty, 39.1 kHz). Probe `uio[3]` (PWM), `uio[4]` (`~PWM`), and `uio[6]` (ΔΣ triangle wave through an RC filter).
+2. **UART Logic Probe (`01`):** Connect a 115200 8N1 serial terminal to `uio[2]` (`UART_TX`) and `uio[1]` (`UART_RX`). Toggle `uio[0]` and observe `P:H`/`P:L` reports; send `'?'` for live status or `'C'` to clear.
+3. **16-bit Freq Counter (`10`):** Feed a clock into `uio[0]` and read the 4-digit hex count on `UART_TX` or the 7-segment display.
+4. **Digital Sound (`11`):** Connect a piezo buzzer or Audio PMOD to `uio[3]` and cycle `ui_in[6:5]` through the 4 synth voices.
 
 ## External hardware
 
-- Works standalone on the Tiny Tapeout demo board using the onboard DIP switches (`ui_in`) and 7-segment display (`uo_out`).
-- Optional: jumper wire or oscilloscope/logic-analyzer probe on `uio[0]` (input) and `uio[7:1]` (outputs), or a simple RC low-pass filter on `uio[1]` to turn the PWM output into an analog DC reference voltage.
+- Works standalone on the Tiny Tapeout demo board.
+- Optional: USB-UART adapter (or demo board RP2040) on `uio[1]`/`uio[2]`, piezo buzzer or Audio PMOD on `uio[3]`, or a 1 kΩ + 100 nF RC filter on `uio[6]` for the analog triangle wave.

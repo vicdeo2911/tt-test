@@ -3,9 +3,9 @@ project:
   title:        "Pocket EE Bench Multi-Tool"      # Project title
   author:       "Victorius Deo Andila Dharmawan"  # Your name
   discord:      ""      # Your discord username, for communication and automatically assigning you a Tapeout role (optional)
-  description:  "4-in-1 EE lab bench utility: programmable PWM/clock generator, glitch-catching logic probe, frequency counter, and digital test pattern generator."
+  description:  "Standalone & UART-programmable 4-in-1 EE bench ASIC: 8-bit PWM/clock + triangle DAC, UART logic probe & debouncer, 16-bit frequency counter, and digital sound synth."
   language:     "Verilog" # other examples include SystemVerilog, Amaranth, VHDL, etc
-  clock_hz:     10000000  # Clock frequency in Hz (10 MHz nominal)
+  clock_hz:     10000000  # Clock frequency in Hz (10 MHz nominal, 115200 baud UART)
 
   # How many tiles your design occupies? A single tile is about 340x160 uM.
   tiles: "1x1"          # Valid values: 1x1, 1x2, 2x2, 3x2, 4x2, 3x4 or 4x4
@@ -25,12 +25,12 @@ pinout:
   # Inputs
   ui[0]: "MODE[0] (tool select bit 0)"
   ui[1]: "MODE[1] (tool select bit 1)"
-  ui[2]: "RATE[0] (prescaler / gate window bit 0)"
-  ui[3]: "RATE[1] (prescaler / gate window bit 1)"
-  ui[4]: "RATE[2] (prescaler / gate window bit 2)"
-  ui[5]: "PARAM[0] (duty[0] / clear / nibble / pat[0])"
-  ui[6]: "PARAM[1] (duty[1] / edge_only / clear / pat[1])"
-  ui[7]: "PARAM[2] (duty[2] / hold / hold / pause)"
+  ui[2]: "RATE[0] (prescaler / gate window / tempo bit 0)"
+  ui[3]: "RATE[1] (prescaler / gate window / tempo bit 1)"
+  ui[4]: "RATE[2] (prescaler / gate window / tempo bit 2)"
+  ui[5]: "PARAM[0] (duty[0] / clear / nib[0] / voice[0])"
+  ui[6]: "PARAM[1] (duty[1] / edge_only / nib[1] / voice[1])"
+  ui[7]: "PARAM[2] (duty[2] / uart_send / hold / mute)"
 
   # Outputs
   uo[0]: "SEG_A"
@@ -40,17 +40,17 @@ pinout:
   uo[4]: "SEG_E"
   uo[5]: "SEG_F"
   uo[6]: "SEG_G"
-  uo[7]: "SEG_DP (PWM / live probe / overflow / heartbeat)"
+  uo[7]: "SEG_DP (PWM / probe / overflow / audio)"
 
   # Bidirectional pins
   uio[0]: "PROBE_IN (always input, 2-FF synced)"
-  uio[1]: "OUT[0] (PWM / latched_pulse / gate_tick / pat[0])"
-  uio[2]: "OUT[1] (PWM_INV / latched_high / ovf / pat[1])"
-  uio[3]: "OUT[2] (CLK_DIV2 / latched_low / probe_sync / pat[2])"
-  uio[4]: "OUT[3] (prescale / pulse_ev / count[0] / pat[3])"
-  uio[5]: "OUT[4] (pwm_cnt[0] / probe_sync / count[1] / pat[4])"
-  uio[6]: "OUT[5] (pwm_cnt[1] / rising / count[2] / pat[5])"
-  uio[7]: "OUT[6] (pwm_cnt[2] / falling / count[3] / pat[6])"
+  uio[1]: "UART_RX (always input, 115200 8N1 @ 10MHz)"
+  uio[2]: "UART_TX (always output, 115200 8N1 @ 10MHz)"
+  uio[3]: "MAIN_OUT (PWM / debounced / gate_tick / audio_out)"
+  uio[4]: "AUX_OUT (PWM_INV / latched_pulse / ovf / tone_sq)"
+  uio[5]: "OUT5 (CLK_DIV2 / latched_high / probe_sync / lfsr)"
+  uio[6]: "OUT6 (TRI_DAC / latched_low / freq[0] / step[0])"
+  uio[7]: "OUT7 (pwm_msb / probe_sync / freq[1] / step[1])"
 
 # Do not change!
 yaml_version: 6
