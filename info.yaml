@@ -1,48 +1,56 @@
-# Tiny Tapeout project information (Wokwi project)
+# Tiny Tapeout project information
 project:
-  wokwi_id: "482729090840340481" # Set this to the ID of your Wokwi project (the number from the project's URL)
-  title: "Tiny Tapeout Test" # Project title
-  author: "Victorius Deo Andila Dharmawan" # Your name
-  discord: "" # Your discord username, for communication and automatically assigning you a Tapeout role (optional)
-  description: "First Chip" # One line description of what your project does
-  language: "Wokwi" # other examples include SystemVerilog, Amaranth, VHDL, etc
-  clock_hz: 0 # Clock frequency in Hz (or 0 if not applicable)
+  title:        "Pocket EE Bench Multi-Tool"      # Project title
+  author:       "Victorius Deo Andila Dharmawan"  # Your name
+  discord:      ""      # Your discord username, for communication and automatically assigning you a Tapeout role (optional)
+  description:  "4-in-1 EE lab bench utility: programmable PWM/clock generator, glitch-catching logic probe, frequency counter, and digital test pattern generator."
+  language:     "Verilog" # other examples include SystemVerilog, Amaranth, VHDL, etc
+  clock_hz:     10000000  # Clock frequency in Hz (10 MHz nominal)
 
   # How many tiles your design occupies? A single tile is about 340x160 uM.
-  tiles: "1x1" # Valid values: 1x1, 1x2, 2x2, 3x2, 4x2, 3x4 or 4x4
+  tiles: "1x1"          # Valid values: 1x1, 1x2, 2x2, 3x2, 4x2, 3x4 or 4x4
+
+  # Your top module name must start with "tt_um_". Make it unique by including your github username:
+  top_module:  "tt_um_vicdeo_ee_multitool"
+
+  # List your project's source files here.
+  # Source files must be in ./src and you must list each source file separately, one per line.
+  # Don't forget to also update `PROJECT_SOURCES` in test/Makefile.
+  source_files:
+    - "project.v"
 
 # The pinout of your project. Leave unused pins blank. DO NOT delete or add any pins.
 # This section is for the datasheet/website. Use descriptive names (e.g., RX, TX, MOSI, SCL, SEG_A, etc.).
 pinout:
   # Inputs
-  ui[0]: ""
-  ui[1]: ""
-  ui[2]: ""
-  ui[3]: ""
-  ui[4]: ""
-  ui[5]: ""
-  ui[6]: ""
-  ui[7]: ""
+  ui[0]: "MODE[0] (tool select bit 0)"
+  ui[1]: "MODE[1] (tool select bit 1)"
+  ui[2]: "RATE[0] (prescaler / gate window bit 0)"
+  ui[3]: "RATE[1] (prescaler / gate window bit 1)"
+  ui[4]: "RATE[2] (prescaler / gate window bit 2)"
+  ui[5]: "PARAM[0] (duty[0] / clear / nibble / pat[0])"
+  ui[6]: "PARAM[1] (duty[1] / edge_only / clear / pat[1])"
+  ui[7]: "PARAM[2] (duty[2] / hold / hold / pause)"
 
   # Outputs
-  uo[0]: ""
-  uo[1]: ""
-  uo[2]: ""
-  uo[3]: ""
-  uo[4]: ""
-  uo[5]: ""
-  uo[6]: ""
-  uo[7]: ""
+  uo[0]: "SEG_A"
+  uo[1]: "SEG_B"
+  uo[2]: "SEG_C"
+  uo[3]: "SEG_D"
+  uo[4]: "SEG_E"
+  uo[5]: "SEG_F"
+  uo[6]: "SEG_G"
+  uo[7]: "SEG_DP (PWM / live probe / overflow / heartbeat)"
 
   # Bidirectional pins
-  uio[0]: ""
-  uio[1]: ""
-  uio[2]: ""
-  uio[3]: ""
-  uio[4]: ""
-  uio[5]: ""
-  uio[6]: ""
-  uio[7]: ""
+  uio[0]: "PROBE_IN (always input, 2-FF synced)"
+  uio[1]: "OUT[0] (PWM / latched_pulse / gate_tick / pat[0])"
+  uio[2]: "OUT[1] (PWM_INV / latched_high / ovf / pat[1])"
+  uio[3]: "OUT[2] (CLK_DIV2 / latched_low / probe_sync / pat[2])"
+  uio[4]: "OUT[3] (prescale / pulse_ev / count[0] / pat[3])"
+  uio[5]: "OUT[4] (pwm_cnt[0] / probe_sync / count[1] / pat[4])"
+  uio[6]: "OUT[5] (pwm_cnt[1] / rising / count[2] / pat[5])"
+  uio[7]: "OUT[6] (pwm_cnt[2] / falling / count[3] / pat[6])"
 
 # Do not change!
 yaml_version: 6
